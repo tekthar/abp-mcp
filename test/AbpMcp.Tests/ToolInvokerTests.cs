@@ -82,6 +82,50 @@ public class ToolInvokerTests
         outcome.StructuredContent!.Value.GetRawText().Should().Be("""{"result":[1,2]}""");
     }
 
+    // #132: the dispatcher serializes with the default encoder, so its raw text had every non-ASCII character and every
+    // <, >, &, ' and + as a \uXXXX escape: up to six times longer for the model reading it.
+    [Fact]
+    public async Task Success_TextBlock_HasNoEscapes_ForArabicOrHtml()
+    {
+        const string value = "زينب <b>&</b> 'قمر' + é";
+        var payload = JsonSerializer.SerializeToElement(new[] { value });
+        payload.GetRawText().Should().Contain("\\u", "the precondition: the dispatcher's own text is escaped");
+        _dispatcher.InvokeAsync(Arg.Any<ToolDescriptor>(), Arg.Any<JsonElement>(), Arg.Any<CancellationToken>())
+            .Returns(payload);
+
+        var outcome = await NewInvoker().InvokeAsync("List_Tool", NoArguments, CancellationToken.None);
+
+        outcome.Text.Should().Be($"[\"{value}\"]");
+        outcome.StructuredContent!.Value.GetProperty("result")[0].GetString().Should().Be(value, "structuredContent is unchanged");
+    }
+
+    // The relaxed encoder writes the Basic Multilingual Plane as it is but still escapes characters above it (most emoji),
+    // as the gateway always has; the text stays valid JSON that reads back the same.
+    [Fact]
+    public async Task Success_TextBlock_EscapesEmoji_ButReadsBackTheSame()
+    {
+        const string value = "قمر 🌙";
+        _dispatcher.InvokeAsync(Arg.Any<ToolDescriptor>(), Arg.Any<JsonElement>(), Arg.Any<CancellationToken>())
+            .Returns(JsonSerializer.SerializeToElement(new[] { value }));
+
+        var outcome = await NewInvoker().InvokeAsync("List_Tool", NoArguments, CancellationToken.None);
+
+        var escape = "\\" + "u";   // kept apart so no tool or editor turns it into the character
+        outcome.Text.Should().Be($"[\"قمر {escape}D83C{escape}DF19\"]");
+        JsonDocument.Parse(outcome.Text).RootElement[0].GetString().Should().Be(value);
+    }
+
+    [Fact]
+    public async Task Success_TextBlock_StillEscapesWhatJsonRequires()
+    {
+        _dispatcher.InvokeAsync(Arg.Any<ToolDescriptor>(), Arg.Any<JsonElement>(), Arg.Any<CancellationToken>())
+            .Returns(JsonSerializer.SerializeToElement(new[] { "a \"quote\", a \\ and a\nline" }));
+
+        var outcome = await NewInvoker().InvokeAsync("List_Tool", NoArguments, CancellationToken.None);
+
+        JsonDocument.Parse(outcome.Text).RootElement[0].GetString().Should().Be("a \"quote\", a \\ and a\nline");
+    }
+
     [Fact]
     public async Task Visibility_DropsDisabledAndRefusedTools_AndKeepsTheOrder()
     {

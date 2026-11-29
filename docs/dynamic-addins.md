@@ -96,6 +96,11 @@ host's `AbpMcpOptions.ToolListing` patterns are applied after every add-in and w
 gateway tool names (`mcp_search_tools`, `mcp_describe_tools`, `mcp_call_tool`, `mcp_call_tools`) are reserved: an
 add-in tool with one of them fails the build of the tool set. See *Large tool sets* in the README.
 
+A dynamic tool has no HTTP verb to infer its behaviour hints from, so it advertises none unless it sets them: give it
+`ReadOnlyHint = true` when it only reads (as `Library_Overview` does), or `DestructiveHint`, `IdempotentHint` and
+`OpenWorldHint` as they apply, and a `Title` if the one made from its name ("Library: overview") reads badly. An
+`Enrich` add-in can set the same properties on discovered tools; explicit values win over the verb's.
+
 ### Built-in add-ins
 
 Both are registered by default and demonstrate the two enrichment styles.

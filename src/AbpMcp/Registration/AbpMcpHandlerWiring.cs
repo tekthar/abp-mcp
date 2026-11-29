@@ -38,8 +38,11 @@ internal sealed class AbpMcpHandlerWiring : IConfigureOptions<McpServerOptions>
     }
 
     /// <summary>
-    /// The listed tools the caller may see, then the gateway tools while any tool is on demand. Everything goes through
-    /// <see cref="IAbpMcpToolVisibility"/>, the gate the dispatcher's own checks mirror, so list and call cannot disagree.
+    /// The listed tools the caller may see, plus the gateway tools while any tool is on demand, sorted by name (ordinal)
+    /// so the list is the same on every request (MCP 2026-07-28 asks for a stable order, which also keeps the client's
+    /// prompt cache warm). Everything goes through <see cref="IAbpMcpToolVisibility"/>, the gate the dispatcher's own
+    /// checks mirror, so list and call cannot disagree. The result is filtered per caller, so it is cacheable only by
+    /// that caller's client (<c>cacheScope: "private"</c>), for <see cref="AbpMcpOptions.ToolListCacheDuration"/>.
     /// </summary>
     private async ValueTask<ListToolsResult> HandleListAsync(
         RequestContext<ListToolsRequestParams> context,
@@ -57,7 +60,12 @@ internal sealed class AbpMcpHandlerWiring : IConfigureOptions<McpServerOptions>
         var visible = await services.GetRequiredService<IAbpMcpToolVisibility>()
             .FilterAsync(candidates, http, cancellationToken).ConfigureAwait(false);
 
-        return new ListToolsResult { Tools = visible.Select(ToProtocolTool).ToList() };
+        return new ListToolsResult
+        {
+            Tools = visible.OrderBy(tool => tool.Name, StringComparer.Ordinal).Select(ToProtocolTool).ToList(),
+            CacheScope = CacheScope.Private,
+            TimeToLive = services.GetRequiredService<IOptions<AbpMcpOptions>>().Value.ToolListCacheDuration,
+        };
     }
 
     /// <summary>
@@ -104,11 +112,20 @@ internal sealed class AbpMcpHandlerWiring : IConfigureOptions<McpServerOptions>
 
     private static Tool ToProtocolTool(ToolDescriptor descriptor)
     {
+        var hints = ToolHints.Resolve(descriptor);
         var tool = new Tool
         {
             Name = descriptor.Name,
+            Title = ToolHints.Title(descriptor),
             Description = descriptor.Description,
             InputSchema = JsonSerializer.SerializeToElement(descriptor.InputSchema),
+            Annotations = new ToolAnnotations
+            {
+                ReadOnlyHint = hints.ReadOnly,
+                DestructiveHint = hints.Destructive,
+                IdempotentHint = hints.Idempotent,
+                OpenWorldHint = hints.OpenWorld,
+            },
         };
 
         var outputSchema = McpOutputShape.ToProtocolSchema(descriptor.OutputSchema);

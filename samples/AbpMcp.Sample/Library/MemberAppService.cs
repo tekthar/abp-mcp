@@ -53,6 +53,9 @@ public class MemberAppService : IMemberAppService, ITransientDependency
         await _db.SaveChangesAsync().ConfigureAwait(false);
     }
 
+    // ABP maps "List" to POST (only Get* is GET), so without this the tool would be advertised as one that changes
+    // data. ReadOnly sets its readOnlyHint for clients; the unit of work still follows the verb.
+    [McpTool(ReadOnly = true)]
     public async Task<IReadOnlyList<MemberDto>> ListAsync()
     {
         var rows = await _db.Members.AsNoTracking()

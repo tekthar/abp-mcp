@@ -92,6 +92,7 @@ internal static class AbpMcpDiscoverReport
     private static object ToRow(ToolDescriptor tool, bool disabled, int schemaTokens) => new
     {
         name = tool.Name,
+        title = ToolHints.Title(tool),
         disabled,
         listing = ToolListingResolver.WireName(tool.Listing),
         schema_tokens = schemaTokens,
@@ -100,6 +101,7 @@ internal static class AbpMcpDiscoverReport
         service = tool.ServiceType?.FullName,
         method = tool.Method?.Name,
         http_method = tool.HttpMethod,
+        hints = ToHintsRow(ToolHints.Resolve(tool)),
         parameters = tool.ParameterNames,
         required_permissions = tool.RequiredPermissions,
         requires_authenticated_user = tool.AuthorizeData.Count > 0,
@@ -107,5 +109,13 @@ internal static class AbpMcpDiscoverReport
         authentication_schemes = tool.AuthorizeData.Select(a => a.AuthenticationSchemes).Where(s => !string.IsNullOrEmpty(s)).ToArray(),
         input_schema = tool.InputSchema,
         output_schema = McpOutputShape.ToProtocolSchema(tool.OutputSchema),
+    };
+
+    private static object ToHintsRow(ResolvedToolHints hints) => new
+    {
+        read_only = hints.ReadOnly,
+        destructive = hints.Destructive,
+        idempotent = hints.Idempotent,
+        open_world = hints.OpenWorld,
     };
 }

@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using AbpMcp.Registration;
 using AbpMcp.Settings;
@@ -11,6 +12,15 @@ namespace AbpMcp.Dispatch;
 /// </summary>
 internal sealed class AbpMcpToolInvoker : IAbpMcpToolInvoker
 {
+    // The text block is read by a model, not embedded in HTML, so non-ASCII text (Arabic, emoji) and <, >, &, ' and + are
+    // written as they are instead of as \uXXXX escapes, which made it up to six times longer (#132). The gateway's
+    // results already did this. The depth matches the gateway's envelope, above the dispatcher's own limit of 64.
+    private static readonly JsonSerializerOptions TextOptions = new()
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        MaxDepth = 128,
+    };
+
     private readonly IDynamicMcpToolRegistry _registry;
     private readonly IAbpMcpDispatcher _dispatcher;
     private readonly IDisabledToolsProvider _disabledTools;
@@ -47,7 +57,7 @@ internal sealed class AbpMcpToolInvoker : IAbpMcpToolInvoker
         {
             var payload = await _dispatcher.InvokeAsync(descriptor, arguments, cancellationToken).ConfigureAwait(false);
             return AbpMcpToolCallOutcome.Success(
-                payload.GetRawText(),
+                JsonSerializer.Serialize(payload, TextOptions),
                 McpOutputShape.ToStructuredContent(descriptor.OutputSchema, payload));
         }
         catch (AbpMcpToolException tex)

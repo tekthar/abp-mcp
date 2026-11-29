@@ -120,7 +120,11 @@ public class ToolGatewayTests
             new { names = new[] { "Member_Suspend", Forbidden, "Nope", Disabled, "Member_Suspend" } });
 
         var tool = result["tools"]!.AsArray().Should().ContainSingle().Subject!.AsObject();
-        tool.Select(p => p.Key).Should().Equal("name", "description", "inputSchema", "outputSchema");
+        tool.Select(p => p.Key).Should().Equal("name", "title", "description", "inputSchema", "outputSchema", "annotations");
+        tool["title"]!.GetValue<string>().Should().Be("Member: suspend");
+        tool["annotations"]!.ToJsonString().Should().Be(
+            """{"readOnlyHint":false,"destructiveHint":false,"idempotentHint":false,"openWorldHint":false}""",
+            "a POST tool, annotated as tools/list annotates it (#132)");
         tool["inputSchema"]!["properties"]!["reason"]!["type"]!.GetValue<string>().Should().Be("string");
         tool["outputSchema"]!["properties"]!["result"]!["type"]!.GetValue<string>()
             .Should().Be("array", "a collection result is advertised wrapped, as tools/list advertises it");

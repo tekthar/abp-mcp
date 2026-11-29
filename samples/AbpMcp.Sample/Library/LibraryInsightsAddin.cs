@@ -24,6 +24,10 @@ public sealed class LibraryInsightsAddin : IAbpMcpAddin
         context.AddTool(new ToolDescriptor
         {
             Name = "Library_Overview",
+            Title = "Library overview",
+
+            // A dynamic tool has no HTTP verb to infer hints from, so it states them (#132).
+            ReadOnlyHint = true,
             Description = "Aggregate catalog counts: titles, editions, members, and active loans.",
             InputSchema = new JsonObject
             {

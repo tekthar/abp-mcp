@@ -197,12 +197,8 @@ internal sealed class AbpMcpDispatcher : IAbpMcpDispatcher
     /// the api-definition's verb when known, else ABP's method-name convention (<c>Get*</c> is GET).
     /// A dynamic tool with no verb is treated as a write.
     /// </summary>
-    internal static bool IsReadAction(ToolDescriptor descriptor)
-    {
-        var verb = descriptor.HttpMethod
-            ?? (descriptor.Method is null ? null : HttpMethodHelper.GetConventionalVerbForMethodName(descriptor.Method.Name));
-        return string.Equals(verb, "GET", StringComparison.OrdinalIgnoreCase);
-    }
+    internal static bool IsReadAction(ToolDescriptor descriptor) =>
+        string.Equals(ToolHints.Verb(descriptor), "GET", StringComparison.OrdinalIgnoreCase);
 
     private static Task CompleteAsync(IUnitOfWork? uow, CancellationToken cancellationToken) =>
         uow is null ? Task.CompletedTask : uow.CompleteAsync(cancellationToken);

@@ -174,6 +174,24 @@ the errors it can return. To override a description or name without touching the
 public Task RefundAsync(Guid orderId) => /* ... */;
 ```
 
+Each tool also gets a title ("Loan: check out") and behaviour hints that clients use to decide what to run without
+asking and what to confirm. The hints follow the action's HTTP verb: `GET` is read-only and idempotent, `PUT` is
+idempotent, `DELETE` is destructive and idempotent, and `POST` claims none of these. `openWorldHint` is always false,
+because an application service acts on the host's own data. Correct them where the verb misleads, for example a `POST`
+that only reads, or one whose effect cannot be undone:
+
+```csharp
+[McpTool(ReadOnly = true)]                                  // a POST search
+public Task<PagedResultDto<OrderDto>> SearchAsync(OrderSearchDto input) => /* ... */;
+
+[McpTool(Destructive = true, OpenWorld = true, Title = "Billing: refund")]
+public Task RefundAsync(Guid orderId) => /* ... */;
+```
+
+`Idempotent` is there too. The hints are only hints: they do not change the action's unit of work or its permission
+check. Add-ins set the same values on `ToolDescriptor` (`Title`, `ReadOnlyHint`, `DestructiveHint`,
+`IdempotentHint`, `OpenWorldHint`).
+
 ## What the agent sees
 
 This is the bundled sample, unedited. `tools/list` advertises your doc comment and a schema built from the DTO:
@@ -181,6 +199,7 @@ This is the bundled sample, unedited. `tools/list` advertises your doc comment a
 ```json
 {
   "name": "Loan_CheckOut",
+  "title": "Loan: check out",
   "description": "Check out an edition to a member for a number of days (default 14, at most 90). Refused with LIBRARY:MEMBER_SUSPENDED if the member is suspended, LIBRARY:NO_COPIES_AVAILABLE if every copy is on loan, or LIBRARY:MEMBER_NOT_FOUND / LIBRARY:EDITION_NOT_FOUND for an unknown id.",
   "inputSchema": {
     "type": "object",
@@ -196,9 +215,16 @@ This is the bundled sample, unedited. `tools/list` advertises your doc comment a
       }
     },
     "required": ["input"]
-  }
+  },
+  "annotations": { "readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false }
 }
 ```
+
+`tools/list` returns the tools sorted by name and marks the list `cacheScope: "private"` with a `ttlMs` of
+`AbpMcpOptions.ToolListCacheDuration` (60 seconds by default): it is filtered per caller, so only that caller's client
+may reuse it. Results are written for the model reading them: Arabic, accented letters, `<`, `&` and `'` come through
+as they are, not as JSON escape sequences. Characters above the Basic Multilingual Plane, such as most emoji, are still
+escaped.
 
 When a business rule says no, the agent gets your code and message, and can explain it or fix the cause:
 
@@ -328,7 +354,9 @@ Configure<AbpMcpOptions>(opts => opts.AllowedOrigins.Add("http://localhost:6274"
 
 To pull a misbehaving tool without a redeploy, disable it by name. It disappears from `tools/list`, is refused on
 `tools/call` with `DISABLED`, and is flagged `"disabled": true` in `/mcp/_discover`. To make connected agents re-read
-the tool list right away, call `IAbpMcpToolListChangedNotifier.NotifyToolListChangedAsync()`.
+the tool list right away, call `IAbpMcpToolListChangedNotifier.NotifyToolListChangedAsync()`. Otherwise a client may
+keep showing the tool until its cached `tools/list` expires (`AbpMcpOptions.ToolListCacheDuration`, 60 seconds by
+default); its calls are refused at once either way.
 
 **On every instance**: set the global ABP setting `AbpMcp.DisabledTools` to a comma-separated list of tool names.
 With [ABP Setting Management](https://abp.io/docs/latest/modules/setting-management) and the shared distributed cache
@@ -466,7 +494,7 @@ The API reference ships as XML documentation, so your editor shows it as you typ
 
 ## Status and roadmap
 
-This is **0.6.1**. It runs in production, but the API may still change before 1.0: minor versions may include breaking
+This is **0.7.0**. It runs in production, but the API may still change before 1.0: minor versions may include breaking
 changes, and the [changelog](https://github.com/tekthar/abp-mcp/blob/main/CHANGELOG.md) describes them. Coming next:
 
 - choosing tools with type and method predicates ([#11](https://github.com/tekthar/abp-mcp/issues/11)) and
