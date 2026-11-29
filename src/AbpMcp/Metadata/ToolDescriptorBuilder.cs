@@ -32,6 +32,13 @@ internal sealed class ToolDescriptorBuilder : IToolDescriptorBuilder
         var (schema, paramNames) = BuildInputSchema(method);
         var (permissions, authorizeData) = ResolveAuthorization(serviceType, method);
 
+        if (expose.ReadOnlyHint == true && expose.DestructiveHint == true)
+        {
+            throw new AbpMcpConfigurationException(
+                $"[McpTool] on {serviceType.FullName}.{method.Name} sets both ReadOnly = true and Destructive = true. " +
+                "A read-only tool cannot be destructive; remove one of them.");
+        }
+
         return new ToolDescriptor
         {
             Name = name,
@@ -46,6 +53,12 @@ internal sealed class ToolDescriptorBuilder : IToolDescriptorBuilder
 
             // The declared listing; the registry applies the host's AbpMcpOptions.ToolListing on top (IToolListingResolver).
             Listing = expose.Listing,
+
+            Title = expose.Title,
+            ReadOnlyHint = expose.ReadOnlyHint,
+            DestructiveHint = expose.DestructiveHint,
+            IdempotentHint = expose.IdempotentHint,
+            OpenWorldHint = expose.OpenWorldHint,
         };
     }
 

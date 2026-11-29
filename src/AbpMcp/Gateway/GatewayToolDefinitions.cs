@@ -54,7 +54,9 @@ internal static class GatewayToolDefinitions
                     ["description"] = $"Most results to return. Default {DefaultSearchLimit}.",
                 },
             },
-            "query"),
+            "query",
+            "Search tools",
+            readOnly: true),
         Define(
             AbpMcpGatewayToolNames.Describe,
             "Get the full description and the input and output JSON schemas (inputSchema, outputSchema) of tools found with " +
@@ -70,13 +72,16 @@ internal static class GatewayToolDefinitions
                     ["description"] = "Exact tool names.",
                 },
             },
-            "names"),
+            "names",
+            "Describe tools",
+            readOnly: true),
         Define(
             AbpMcpGatewayToolNames.Call,
             "Call one tool by name, including on-demand tools that are not in your tool list, with arguments matching its " +
             $"input schema (see {AbpMcpGatewayToolNames.Describe}). Returns the tool's own result, as calling it directly would.",
             CallProperties(),
-            "name"),
+            "name",
+            "Call a tool"),
         Define(
             AbpMcpGatewayToolNames.CallMany,
             $"Call up to {MaxBatchCalls} tools in one request. mode \"sequential\" (default) runs the calls in order and stops at " +
@@ -104,7 +109,8 @@ internal static class GatewayToolDefinitions
                     ["description"] = "Default sequential.",
                 },
             },
-            "calls"),
+            "calls",
+            "Call several tools"),
     ];
 
     private static JsonObject CallProperties() => new()
@@ -119,9 +125,19 @@ internal static class GatewayToolDefinitions
         ["description"] = description,
     };
 
-    private static ToolDescriptor Define(string name, string description, JsonObject properties, string required) => new()
+    // Search and describe only read the registry. The two call tools run whatever tool they are given, so they claim no
+    // read-only, destructive or idempotent behaviour and the client applies the protocol defaults (#132).
+    private static ToolDescriptor Define(
+        string name,
+        string description,
+        JsonObject properties,
+        string required,
+        string title,
+        bool readOnly = false) => new()
     {
         Name = name,
+        Title = title,
+        ReadOnlyHint = readOnly ? true : null,
         Description = description,
         InputSchema = new JsonObject
         {

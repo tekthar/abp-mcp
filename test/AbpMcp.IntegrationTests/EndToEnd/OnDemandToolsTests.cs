@@ -5,6 +5,7 @@ using AbpMcp.Sample;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using ModelContextProtocol;
 using ModelContextProtocol.Client;
 using ModelContextProtocol.Protocol;
 
@@ -90,6 +91,9 @@ public sealed class OnDemandToolsTests : IAsyncLifetime
         JsonNode.DeepEquals(tools["Member_List"]!["inputSchema"], JsonNode.Parse(listed.InputSchema.GetRawText())).Should().BeTrue();
         JsonNode.DeepEquals(tools["Member_List"]!["outputSchema"], JsonNode.Parse(listed.OutputSchema!.Value.GetRawText())).Should().BeTrue();
         tools["Member_List"]!["description"]!.GetValue<string>().Should().Be(listed.Description);
+        tools["Member_List"]!["title"]!.GetValue<string>().Should().Be(listed.Title);
+        JsonNode.DeepEquals(tools["Member_List"]!["annotations"], JsonSerializer.SerializeToNode(listed.Annotations, McpJsonUtilities.DefaultOptions)).Should().BeTrue(
+            "describe reports the same hints as tools/list (#132)");
 
         // An on-demand tool describes as _discover reports it.
         var row = (await DiscoverAsync())["tools"]!.AsArray().Single(t => t!["name"]!.GetValue<string>() == "Catalog_AddTitle")!;

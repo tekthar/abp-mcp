@@ -117,6 +117,29 @@ public sealed class AbpMcpOptions
     /// </summary>
     public TimeSpan DisabledToolsSettingCacheDuration { get; set; } = TimeSpan.FromSeconds(10);
 
+    private TimeSpan _toolListCacheDuration = TimeSpan.FromSeconds(60);
+
+    /// <summary>
+    /// How long a client may reuse a <c>tools/list</c> result before asking again, advertised as its <c>ttlMs</c>
+    /// (MCP 2026-07-28). Default 60 seconds. The list is filtered per caller (permissions and the kill switch), so it is
+    /// always marked <c>cacheScope: "private"</c>: a shared cache never serves one user's list to another.
+    /// </summary>
+    /// <remarks>
+    /// The trade-off: a longer value saves requests, but a caller who loses a permission, or a tool switched off through
+    /// <see cref="DisabledTools"/> or the setting, can stay in a client's cached list for that long. The call itself is
+    /// refused at once either way, since <c>tools/call</c> checks permissions and the kill switch on every call. Stateful
+    /// sessions also get <c>notifications/tools/list_changed</c>, which tells the client to fetch the list again.
+    /// <see cref="TimeSpan.Zero"/> marks the list as stale at once.
+    /// </remarks>
+    /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
+    public TimeSpan ToolListCacheDuration
+    {
+        get => _toolListCacheDuration;
+        set => _toolListCacheDuration = value >= TimeSpan.Zero
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(value), value, "ToolListCacheDuration cannot be negative.");
+    }
+
     /// <summary>
     /// Which tools are left out of <c>tools/list</c> (on demand) or pinned in it, by tool-name pattern, without
     /// touching the services. On-demand tools are found through the <c>mcp_search_tools</c> gateway tool and called
@@ -204,14 +227,20 @@ public static class DefaultToolNameNormalizer
     {
         ArgumentNullException.ThrowIfNull(context);
 
-        var service = StripSuffix(context.ServiceType.Name, ServiceSuffixes);
-        var method = StripSuffix(context.Method.Name, MethodSuffixes);
+        var service = ServiceShortName(context.ServiceType);
+        var method = MethodShortName(context.Method);
         var raw = $"{service}_{method}";
 
         return string.IsNullOrEmpty(context.ConfiguredPrefix)
             ? raw
             : context.ConfiguredPrefix + raw;
     }
+
+    /// <summary>The service's name without its <c>AppService</c>, <c>ApplicationService</c> or <c>Service</c> suffix.</summary>
+    internal static string ServiceShortName(Type serviceType) => StripSuffix(serviceType.Name, ServiceSuffixes);
+
+    /// <summary>The method's name without its <c>Async</c> suffix.</summary>
+    internal static string MethodShortName(MethodInfo method) => StripSuffix(method.Name, MethodSuffixes);
 
     private static string StripSuffix(string value, IReadOnlyList<string> suffixes)
     {

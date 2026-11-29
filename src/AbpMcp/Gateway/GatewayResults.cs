@@ -42,7 +42,7 @@ internal static class GatewayResults
         ["name"] = tool.Name,
         ["description"] = OneLine(tool.Description),
         ["http_method"] = tool.HttpMethod,
-        ["read_only"] = AbpMcpDispatcher.IsReadAction(tool),
+        ["read_only"] = ToolHints.Resolve(tool).ReadOnly ?? false,
         ["listing"] = ToolListingResolver.WireName(tool.Listing),
     };
 
@@ -52,6 +52,7 @@ internal static class GatewayResults
         var item = new JsonObject
         {
             ["name"] = tool.Name,
+            ["title"] = ToolHints.Title(tool),
             ["description"] = tool.Description,
             ["inputSchema"] = tool.InputSchema.DeepClone(),
         };
@@ -62,6 +63,7 @@ internal static class GatewayResults
             item["outputSchema"] = outputSchema.DeepClone();
         }
 
+        item["annotations"] = ToolHints.ToProtocolJson(ToolHints.Resolve(tool));
         return item;
     }
 

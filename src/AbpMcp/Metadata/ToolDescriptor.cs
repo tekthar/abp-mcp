@@ -91,6 +91,27 @@ public sealed record ToolDescriptor
     public McpToolListing Listing { get; init; } = McpToolListing.Listed;
 
     /// <summary>
+    /// Display title advertised in <c>tools/list</c>, from <c>[McpTool(Title = ...)]</c> or an add-in. When null, the
+    /// title is made from the service and method names, or from <see cref="Name"/> for a dynamic tool.
+    /// </summary>
+    public string? Title { get; init; }
+
+    /// <summary>
+    /// The <c>readOnlyHint</c> to advertise, from <c>[McpTool(ReadOnly = ...)]</c> or an add-in. When null it follows
+    /// the HTTP verb (<see cref="HttpMethod"/>); a dynamic tool with no verb then advertises no hint.
+    /// </summary>
+    public bool? ReadOnlyHint { get; init; }
+
+    /// <summary>The <c>destructiveHint</c> to advertise; when null it follows the HTTP verb. See <see cref="ReadOnlyHint"/>.</summary>
+    public bool? DestructiveHint { get; init; }
+
+    /// <summary>The <c>idempotentHint</c> to advertise; when null it follows the HTTP verb. See <see cref="ReadOnlyHint"/>.</summary>
+    public bool? IdempotentHint { get; init; }
+
+    /// <summary>The <c>openWorldHint</c> to advertise; when null it is false (the tool acts on the host's own data).</summary>
+    public bool? OpenWorldHint { get; init; }
+
+    /// <summary>
     /// Why the tool has its <see cref="Listing"/>, as <c>/mcp/_explain</c> reports it. Set by the registry when it
     /// resolves the listing; null before that.
     /// </summary>

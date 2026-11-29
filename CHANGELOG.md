@@ -6,6 +6,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-11-29
+
+Catching up with MCP 2026-07-28 ([#132](https://github.com/tekthar/abp-mcp/issues/132)): tools now carry titles and
+behaviour hints, `tools/list` is sorted and cacheable per caller, and a direct call's text block no longer escapes
+Arabic or HTML.
+
+### Added
+
+- **Tool titles and behaviour hints** (MCP `ToolAnnotations`), so clients can tell a list from a delete and decide what
+  to run without asking. The hints follow the HTTP verb of the parallel REST action: `GET` is read-only and
+  idempotent, `PUT` idempotent, `DELETE` destructive and idempotent, and `POST` and the other verbs claim none of
+  these; `openWorldHint` is false, since an application service acts on the host's own data. The title is made from the
+  service and method names (`MemberAppService.GetListAsync` becomes "Member: get list"). Override any of them with the
+  new `[McpTool]` properties `Title`, `ReadOnly`, `Destructive`, `Idempotent` and `OpenWorld` (in
+  AbpMcp.Abstractions; `ReadOnlyHint` and the other `…Hint` properties tell whether one was set), or, from an add-in,
+  with the same-named `ToolDescriptor` properties. A read-only override makes the tool non-destructive and idempotent;
+  a destructive one makes it not read-only; `ReadOnly = true` with `Destructive = true` fails startup with
+  `AbpMcpConfigurationException`. A dynamic tool with no verb claims nothing unless it says so. The hints are hints only:
+  the unit of work and the permission check do not change. `mcp_search_tools` and `mcp_describe_tools` are read-only;
+  `mcp_call_tool` and `mcp_call_tools` claim nothing, since they run whatever tool they are given.
+- `mcp_describe_tools` returns each tool's `title` and `annotations`, as `tools/list` advertises them, and
+  `mcp_search_tools`'s `read_only` follows the same hint. `/mcp/_discover` reports each tool's `title` and `hints`.
+- **`AbpMcpOptions.ToolListCacheDuration`** (default 60 seconds), the `ttlMs` of every `tools/list` result. A negative
+  value throws `ArgumentOutOfRangeException`.
+
+### Changed
+
+- **`tools/list` is sorted by name** (ordinal), gateway tools included, so it is the same on every request, as
+  2026-07-28 asks; this also keeps a client's prompt cache warm. It is marked `cacheScope: "private"`, because it is
+  filtered per caller, with `ttlMs` from the option above. A client may therefore keep showing a tool that was just
+  disabled or whose permission was revoked until its cache expires; calling it is refused at once, as before.
+
+### Fixed
+
+- **A direct call's text block escaped every non-ASCII character** and every `<`, `>`, `&`, `'` and `+` as a
+  six-character escape, so Arabic or HTML results were up to six times longer for the model reading them and counted
+  that much against client output limits. The text is now written with the relaxed encoder the gateway tools already
+  used. `structuredContent` is unchanged. Characters above the Basic Multilingual Plane, such as most emoji, are still
+  escaped, by both paths.
+
 ## [0.6.1] — 2026-11-10
 
 Fixes from a security review of the 0.6.0 gateway tools, and MCP SDK 2.4.0. No API changes.
