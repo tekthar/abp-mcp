@@ -6,6 +6,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **MCP SDK `ModelContextProtocol.AspNetCore` 2.4.0 → 2.4.1** ([#136](https://github.com/tekthar/abp-mcp/pull/136)), a
+  serialization fix release. abp-mcp's own output does not change: tool annotations still leave unset hints out, and
+  `structuredContent` is passed through as the action returned it, `null` members included, as before. A host that
+  serializes its own data with `McpJsonUtilities.DefaultOptions` now gets `null` members written instead of dropped,
+  and tool results with annotated content blocks, which failed on 2.4.0, work again. AbpMcp now depends on 2.4.1 or
+  later.
+
 ## [0.7.0] — 2026-11-29
 
 Catching up with MCP 2026-07-28 ([#132](https://github.com/tekthar/abp-mcp/issues/132)): tools now carry titles and
