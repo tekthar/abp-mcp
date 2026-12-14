@@ -8,6 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Security
+
+- **`cross-spawn` 7.0.6 → 7.1.2** in the lockfile ([#140](https://github.com/tekthar/abp-mcp/pull/140)), the version
+  the `.mcpb` bundle ships. It fixes three Windows-only command and argument injections when spawning batch files
+  (GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh). `cross-spawn` comes in through the MCP SDK's stdio
+  client, which the bridge does not use, and the bridge starts its own processes with `node:child_process`, so its
+  behaviour does not change. Installs from npm already resolve 7.1.2 within the SDK's `^7.0.5` range.
+
 ## [0.6.1] — 2026-11-10
 
 Fixes from a security review of gateway mode and `run_code`.
