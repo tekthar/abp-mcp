@@ -49,7 +49,7 @@
     "quickjs-emscripten-core": "0.32.0"
   },
   "optionalDependencies": {
-    "@napi-rs/keyring": "2.1.2"
+    "@napi-rs/keyring": "2.1.3"
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
