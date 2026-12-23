@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-23
+
+The first npm release since 0.6.0. Version 0.6.1 was prepared but never published, so 0.7.0 is the release that carries
+its fixes from a security review of gateway mode and `run_code` (under Fixed). Its version now matches the AbpMcp 0.7.0
+server.
+
 ### Security
 
 - **`cross-spawn` 7.0.6 → 7.1.2** in the lockfile ([#140](https://github.com/tekthar/abp-mcp/pull/140)), the version
@@ -15,6 +21,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   (GHSA-ghv9-86vm-4v8m, GHSA-w3gc-668g-rf8f, GHSA-m6qr-m48x-3xhh). `cross-spawn` comes in through the MCP SDK's stdio
   client, which the bridge does not use, and the bridge starts its own processes with `node:child_process`, so its
   behaviour does not change. Installs from npm already resolve 7.1.2 within the SDK's `^7.0.5` range.
+- **`hono` 4.13.16 → 4.13.28** in the lockfile ([#147](https://github.com/tekthar/abp-mcp/pull/147)), the version the
+  `.mcpb` bundle ships. It fixes eight advisories in `hono`. `hono` comes in through the MCP SDK's HTTP server support,
+  which the bridge does not load, so its behaviour does not change. Installs from npm already resolve 4.13.28 within the
+  SDK's `^4.11.4` range.
 
 ### Changed
 
@@ -22,10 +32,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   store for OAuth tokens. On Linux it moves to version 6 of the `secret-service` crate; its Windows fix for target
   entries and its new `error.code` do not affect the bridge, which stores plain service/account entries and treats any
   keychain error as "no keychain".
-
-## [0.6.1] — 2026-11-10
-
-Fixes from a security review of gateway mode and `run_code`.
 
 ### Fixed
 
