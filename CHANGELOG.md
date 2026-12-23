@@ -6,6 +6,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- **MCP SDK `ModelContextProtocol.AspNetCore` 2.4.0 → 2.4.1.** It fixes three serialization bugs. Tool results with
+  annotated content blocks (and resource links with icons) failed to serialize and reached clients as a generic error.
+  A nullable property that a tool's `outputSchema` lists as required was dropped from `structuredContent` when it was
+  `null`. Image and audio data in sampling messages was base64-encoded twice. AbpMcp now depends on 2.4.1 or later.
+  SDK 2.5 is held back: on net10.0 it depends on `Microsoft.Extensions.*` 11, which would move every ABP 10.x host onto
+  Microsoft.Extensions 11, so it waits for the net11 move.
+
+### Sample
+
+- The sample pins `Microsoft.Bcl.Cryptography` 10.0.16. On ABP 10.7.1, `Microsoft.IdentityModel.Tokens` 8.19.2 brings
+  in 10.0.2, which GHSA-jhxf-6qff-p2jg (high) covers, so NuGet audit failed the sample's restore. A host on that ABP
+  gets the same NU1903 warning (an error with warnings as errors), and the same pin clears it.
+
 ## [0.7.0] — 2026-11-29
 
 Catching up with MCP 2026-07-28 ([#132](https://github.com/tekthar/abp-mcp/issues/132)): tools now carry titles and
