@@ -1,6 +1,6 @@
 {
   "name": "abp-mcp",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "description": "Connect Claude Code and Claude Desktop to any AbpMcp endpoint, signed in as you: a local stdio bridge with sign-in, token refresh, profiles and tool filtering.",
   "license": "MIT",
   "author": "tekthar",
@@ -49,15 +49,15 @@
     "quickjs-emscripten-core": "0.32.0"
   },
   "optionalDependencies": {
-    "@napi-rs/keyring": "2.1.2"
+    "@napi-rs/keyring": "2.1.3"
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
     "@eslint/js": "10.0.1",
-    "@types/node": "22.20.5",
-    "eslint": "10.14.0",
+    "@types/node": "22.20.7",
+    "eslint": "10.15.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.72.1"
+    "typescript-eslint": "8.74.0"
   },
   "overrides": {
     "minimatch": "^11.0.1",
