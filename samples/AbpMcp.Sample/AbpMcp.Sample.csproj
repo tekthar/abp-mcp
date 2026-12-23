@@ -13,4 +13,11 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="$(EfCoreVersion)" />
   </ItemGroup>
 
+  <!-- On newer ABPs, Microsoft.IdentityModel.Tokens 8.19.x brings in Microsoft.Bcl.Cryptography 10.0.2, which
+       GHSA-jhxf-6qff-p2jg covers (10.0.0-10.0.15), and NuGet audit fails the restore. Pin the first fixed 10.x.
+       The ABP floor does not use the package. Drop this once ABP's IdentityModel depends on 10.0.16 or later. -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
 </Project>

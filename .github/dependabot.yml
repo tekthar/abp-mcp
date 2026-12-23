@@ -24,6 +24,11 @@ updates:
       # Directory.Build.props raises the minimum ABP every consumer must run, so it is bumped
       # by hand, deliberately. Patch releases already float through the 10.1.* range.
       - dependency-name: "Volo.Abp.*"
+      # ModelContextProtocol 2.5 and later depend on Microsoft.Extensions.* 11 even on net10.0, so taking
+      # one would move every ABP 10.x host onto Microsoft.Extensions 11. Take them with the net11 move;
+      # 2.4.x patches still come through.
+      - dependency-name: "ModelContextProtocol*"
+        versions: [">=2.5.0"]
     groups:
       # Roll Microsoft minor/patch bumps into one PR so the queue stays clean.
       microsoft:
